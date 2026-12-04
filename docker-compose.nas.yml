@@ -31,10 +31,12 @@ services:
   libredb-studio:
     image: libredb-studio:latest
     container_name: libredb-studio
-    # The image runs the app as uid 1001. A UGREEN shared folder stays owned by
-    # the NAS admin, and the image's chown does not change that, so the app
-    # cannot create auth-bootstrap.json. Open the data directory first.
-    entrypoint: ["/bin/sh", "-c", "mkdir -p /app/data && chmod 777 /app/data && exec docker-entrypoint.sh node server.js"]
+    # The image entrypoint drops to uid 1001, which cannot see EduNest or Lectern
+    # on a UGREEN share. Do not call that entrypoint. Run as root so lstat of
+    # those files succeeds. The database mounts stay :ro, so this process can
+    # read them and cannot write them.
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /app/data && exec node server.js"]
     # Studio's shutdown takes up to 25s. Compose's default stop is 10s.
     stop_grace_period: 30s
     ports:
